@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" >
+
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <meta http-equiv="x-ua-compatible" content="ie=edge" />
+    <title>View Stream</title>
+    <!-- MDB icon -->
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+    <!-- Google Fonts Roboto -->
+    <link rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700;900&display=swap" />
+    <!-- MDB -->
+    <link rel="stylesheet"
+          href="https://mdbcdn.b-cdn.net/wp-content/themes/mdbootstrap4/docs-app/css/dist/mdb5/standard/core.min.css" />
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nunito+Sans:ital,opsz,wdth,wght@0,6..12,100,800;1,6..12,100,800&display=swap');
+    </style>
+
+    <link href="/js/video-js.css" rel="stylesheet">
+    <script src='/js/video.min.js'></script>
+    <script src="/js/videojs-http-streaming.js"></script>
+    <script src="https://cdn.deadsimplechat.com/sdk/1.0/dschatsdk.min.js"></script>
+</head>
+<body>
+<!-- Start your project here-->
+
+<div th:replace="fragments/general :: header">
+</div>
+<main>
+    <div class="container-fluid my-4">
+
+        <div class="row  p-0">
+
+            <h2 class="text-black" th:text="'Title:-' + ${streamObj.title}"></h2>
+            <div class="col-8">
+                <div class="player w-100" style="height: 500px;">
+
+                    <video-js id="live_stream" class="video-js vjs-default-skin vjs-big-play-centered" controls preload="auto" autoplay="true" style="width:100% !important;height:100% !important;" poster="/poster.jpg">
+                        <source th:src="'http://localhost/tmp_hls/' + ${streamId} + '/index.m3u8'" type="application/x-mpegURL">
+
+                        <p class='vjs-no-js'>
+                            To view this video please enable JavaScript, and consider upgrading to a web browser that
+                            <a href='https://videojs.com/html5-video-support/' target='_blank'>supports HTML5 video</a>
+                        </p>
+                    </video-js>
+
+                    <script>
+                        var player = videojs('live_stream');
+                        player.play();
+                    </script>
+
+                </div>
+                <div class="additional-data w-100">
+                    <div class="card">
+                        <div class="card-body">
+                            <h5 class="card-title">Details</h5>
+                            <p class="card-text fs-5 text-black">
+
+                                <span th:text="'Start Time:  '+ ${startTime   }" class="font-"></span>
+                                <br>
+                                <span th:text="'Description:  ' + ${streamObj.description}"></span>
+                                <br>
+                                <span th:text="'Description:  ' + ${streamObj.category}"></span>
+                            </p>
+
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-4">
+                <iframe id="chat-frame" src="https://deadsimplechat.com/c3kVMFNN3" width="400px" height="600px"></iframe>
+
+            </div>
+        </div>
+
+    </div>
+    <div class="modal top fade" id="exampleModal" tabindex="-1" aria-labelledby="exampleModalLabel" style="display:none;" aria-hidden="true" data-mdb-backdrop="static" data-mdb-keyboard="true">
+        <div class="modal-dialog modal-lg  modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="exampleModalLabel">Stream Has Ended</h5>
+                    <button type="button" class="btn-close" data-mdb-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    The Stream has Ended....
+                </div>
+                <div class="modal-footer">
+
+                    <button type="button" class="btn btn-primary">Go to Home</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+<!-- End your project here-->
+<div th:replace="fragments/general :: footer">
+</div>
+<script>
+    var channelId = "[[${channelId}]]";
+
+    var frame = (async () => {
+  const sdk = new DSChatSDK("c3kVMFNN3", "chat-frame", "pub_41784f507752717866446636425662396a4e42587331454b313464735f4152364f6268334237354857546171775a6358");
+await sdk.connect();
+
+
+  await sdk.selectChannel(channelId);
+    console.log("Channel selected");
+
+  })();
+
+</script>
+
+<script>
+    function checkActiveStream() {
+    // Assuming streamId is a Thymeleaf variable
+    var streamId = "[[${streamId}]]";
+
+    // Check if streamId is not null or undefined
+    if (streamId) {
+      var apiUrl = 'http://localhost:8080/api/streams/streamStatus/' + streamId;
+
+      fetch(apiUrl)
+        .then(response => {
+          if (response.status === 200 ) {
+            console.log(`Response code: ${response.status}`);
+
+
+          } else if(response.status === 404)
+          {
+            const modal = document.getElementById('exampleModal');
+            modal.classList.remove('d-none');
+            modal.classList.add('d-block');
+            modal.classList.remove('fade');
+            modal.classList.add('show');
+            setTimeout(()=>{
+              window.location="/";
+            },3000)
+
+          }else {
+            console.log('Unexpected response code:', response.status);
+          }
+        })
+        .catch(error => {
+          console.error('Error during fetch:', error);
+        });
+    } else {
+      console.error('streamId is null or undefined. Please set a valid value.');
+    }
+  }
+
+  // Set up the interval to send requests every 3 seconds
+  setInterval(checkActiveStream, 3000);
+
+
+</script>
+<!-- MDB -->
+<script type="text/javascript" src="/js/copied.js"></script>
+<script src="https://vjs.zencdn.net/8.10.0/video.min.js"></script>
+
+</body>
+</html>
